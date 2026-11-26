@@ -53,6 +53,22 @@ def main() -> int:
     # created must be world-readable.
     os.chmod(path, 0o644)
 
+    # Verify what actually landed on disk: re-read the file and
+    # confirm it holds exactly the validated line, so a partial
+    # write or encoding slip fails here instead of at the gate.
+    with open(path, "r", encoding="utf-8", newline="") as handle:
+        written = handle.read()
+    if written != line:
+        print("error: entry.txt on disk does not match the entry", file=sys.stderr)
+        return 1
+    if not MIN_CHARS <= len(written) <= MAX_CHARS:
+        print(
+            "error: entry.txt on disk is %d characters, outside the "
+            "gate range %d-%d" % (len(written), MIN_CHARS, MAX_CHARS),
+            file=sys.stderr,
+        )
+        return 1
+
     print("wrote %s (%d characters)" % (path, len(line)))
     return 0
 
